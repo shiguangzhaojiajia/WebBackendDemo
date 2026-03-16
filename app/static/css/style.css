@@ -1,0 +1,455 @@
+:root {
+    --bg-color: #1a1a1a;
+    --sidebar-bg: #2d2d2d;
+    --text-color: #ffffff;
+    --accent-color: #ffd700;
+    --shutter-color: #ff4d4d;
+    --active-preset-bg: #444;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body, html {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    overflow: hidden; /* Prevent body scroll */
+}
+
+.app-container {
+    display: flex;
+    justify-content: center; /* Center the whole content */
+    align-items: center;
+    height: 100%;
+    width: 100%;
+    background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+    gap: 0; /* Sidebars will touch the phone frame area */
+    padding: 0 10px;
+}
+
+/* Sidebar Styles */
+.sidebar {
+    width: 95px; /* Adjust width for single column */
+    height: 75vh; /* Make slightly shorter than phone */
+    max-height: 750px;
+    background-color: rgba(30, 30, 30, 0.7); /* Slightly darker for better visibility */
+    backdrop-filter: blur(15px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px; /* Softer radius */
+    flex-shrink: 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    z-index: 30; /* Ensure sidebars are above everything except AI overlay */
+    /* Hide scrollbar for cleaner look */
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
+
+.sidebar::-webkit-scrollbar {
+    display: none; /* Chrome, Safari and Opera */
+}
+
+.left-sidebar {
+    margin-right: -15px; /* Stick to phone frame edge */
+}
+
+.right-sidebar {
+    align-items: center;
+    margin-left: -15px; /* Stick to phone frame edge */
+}
+
+/* Remove custom scrollbar styles for sidebars since they are hidden now */
+.sidebar-header {
+    padding: 20px 10px 10px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    color: #bbb;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    letter-spacing: 2px;
+}
+
+/* Image List */
+.image-list {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    margin-top: 15px;
+    padding-bottom: 20px;
+}
+
+.image-item {
+    width: 65px;
+    height: 65px;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.1);
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+.image-item:hover {
+    transform: scale(1.05);
+}
+
+.image-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.image-item.active {
+    border-color: var(--accent-color);
+}
+
+/* Preset List */
+.preset-list {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px; /* Increased gap to make room for absolute text */
+    align-items: center;
+    width: 100%;
+    margin-top: 20px;
+    padding-bottom: 20px;
+}
+
+.preset-item {
+    width: 55px;
+    height: 55px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 22px;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    flex-shrink: 0;
+    margin-bottom: 8px; /* Add margin to account for absolute text */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+.preset-item:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+}
+
+.preset-item.active {
+    background-color: var(--accent-color);
+    color: #000;
+    transform: scale(1.1) translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 215, 0, 0.4);
+    border-color: transparent;
+}
+
+.preset-name {
+    font-size: 11px;
+    margin-top: 6px;
+    text-align: center;
+    font-weight: 500;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    position: absolute;
+    bottom: -22px;
+    color: rgba(255,255,255,0.7);
+}
+
+.preset-item.active .preset-name {
+    color: var(--accent-color);
+    font-weight: bold;
+}
+
+/* Center Area */
+.main-center-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    padding: 20px 0;
+    margin: 0; /* Removed negative margin to prevent overlap */
+}
+
+/* Phone Frame */
+.phone-frame {
+    height: 100%;
+    max-height: 85vh;
+    max-width: 400px; /* Restrict max width to look like a phone */
+    width: 370px; /* Give it a more fixed initial width */
+    aspect-ratio: 9 / 19.5;
+    background-color: #000;
+    border: 12px solid #1a1a1a;
+    border-radius: 45px;
+    box-shadow: 0 0 0 2px #333, 0 20px 50px rgba(0,0,0,0.9);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+    z-index: 20; /* Bring phone above sidebars */
+}
+
+.phone-notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    height: 30px;
+    background-color: #1a1a1a;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    z-index: 100;
+}
+
+/* Center Camera View */
+.camera-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background-color: #000;
+    border-radius: 35px; /* Match inner radius of phone */
+    overflow: hidden;
+    margin: 3px; /* Slight margin to show the thick phone border clearly */
+    z-index: 1;
+}
+
+.viewfinder {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Camera Grid Overlay */
+.viewfinder::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    background: 
+        linear-gradient(to right, rgba(255,255,255,0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 33.33% 33.33%;
+    z-index: 5;
+}
+
+.image-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 1; /* Below grid */
+}
+
+#mainImage {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* Placeholder Text */
+.placeholder-text {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 16px;
+    font-weight: 400;
+    text-align: center;
+    padding: 15px 10px;
+    background: rgba(20, 20, 20, 0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    letter-spacing: 1px;
+    width: 70%;
+    line-height: 1.4;
+    z-index: 10; /* Ensure it stays above grid */
+}
+
+/* Camera Controls */
+.camera-controls {
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.85);
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    z-index: 10;
+    padding-bottom: 20px; /* Space for phone bottom edge */
+}
+
+.shutter-btn {
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    background-color: rgba(255,255,255,0.2);
+    border: 4px solid #fff;
+    padding: 4px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+}
+
+.shutter-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+    background-color: rgba(255,255,255,0.3);
+}
+
+.shutter-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.shutter-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: scale(1);
+}
+
+.shutter-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background-color: #fff;
+    transition: all 0.2s ease;
+}
+
+.shutter-btn:active:not(:disabled) .shutter-inner {
+    background-color: #f0f0f0;
+    transform: scale(0.9);
+}
+
+.instruction-text {
+    margin-top: 12px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 1px;
+}
+
+/* AI Overlay */
+.ai-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.85);
+    padding: 25px;
+    border-radius: 20px;
+    text-align: center;
+    width: 85%;
+    max-width: 320px;
+    z-index: 50; /* Above everything */
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+}
+
+.ai-overlay.slide-up {
+    top: 40px; /* Closer to top notch */
+    transform: translate(-50%, 0);
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    width: 90%;
+}
+
+.ai-overlay.slide-up .ai-result {
+    font-size: 15px;
+    max-height: 20vh;
+}
+
+.ai-status {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.ai-text {
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--accent-color);
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+    animation: pulse 1.5s infinite ease-in-out;
+}
+
+@keyframes pulse {
+    0% { opacity: 0.8; }
+    50% { opacity: 1; text-shadow: 0 0 15px rgba(255, 215, 0, 0.6); }
+    100% { opacity: 0.8; }
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 8px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffd700, #ff8c00);
+    transition: width 0.1s linear;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+}
+
+.ai-result {
+    font-size: 16px; /* Slightly smaller for slide up mode */
+    line-height: 1.5;
+    text-align: left;
+    color: #fff;
+    max-height: 50vh; /* Default height */
+    overflow-y: auto;
+    padding: 10px 5px;
+    transition: max-height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Custom Scrollbar for AI result */
+.ai-result::-webkit-scrollbar {
+    width: 6px;
+}
+.ai-result::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.05);
+    border-radius: 3px;
+}
+.ai-result::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+}
+
+/* Responsive adjustments */
+@media (min-width: 768px) {
+    /* Kept intentionally empty as sidebars are fixed width now */
+}

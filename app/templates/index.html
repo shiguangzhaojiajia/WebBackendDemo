@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI 摄影助手</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧：图片选择 -->
+        <div class="sidebar left-sidebar">
+            <div class="sidebar-header">
+                <h3>图库</h3>
+            </div>
+            <div class="image-list" id="imageList">
+                <!-- 图片列表将通过JS动态加载 -->
+                <div class="loading-text">加载中...</div>
+            </div>
+        </div>
+
+        <!-- 中间：手机模拟容器 -->
+        <div class="main-center-area">
+            <div class="phone-frame">
+                <div class="phone-notch"></div>
+                <!-- 相机取景框 -->
+                <div class="camera-view">
+                    <div class="viewfinder">
+                        <div class="image-container">
+                            <img id="mainImage" src="" alt="请选择图片" style="display: none;">
+                            <div class="placeholder-text" id="placeholderText">请从左侧选择一张图片</div>
+                            
+                            <!-- AI 处理遮罩层 -->
+                            <div class="ai-overlay" id="aiOverlay" style="display: none;">
+                                <div class="ai-status">
+                                    <span class="ai-text" id="aiStatusText">AI处理中...</span>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="progressBar"></div>
+                                    </div>
+                                </div>
+                                <div class="ai-result" id="aiResult" style="display: none;">
+                                    <!-- AI返回的内容将显示在这里 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="camera-controls">
+                        <button class="shutter-btn" id="shutterBtn" disabled>
+                            <div class="shutter-inner"></div>
+                        </button>
+                        <div class="instruction-text">点击拍照获取建议</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：预设选择 -->
+        <div class="sidebar right-sidebar">
+            <div class="sidebar-header">
+                <h3>风格预设</h3>
+            </div>
+            <div class="preset-list" id="presetList">
+                <div class="preset-item active" data-preset="默认风格，给出通用的构图建议">
+                    <span class="preset-icon">📷</span>
+                    <span class="preset-name">默认风格</span>
+                </div>
+                <div class="preset-item" data-preset="人像模式，重点关注人物表情和姿态">
+                    <span class="preset-icon">👤</span>
+                    <span class="preset-name">人像模式</span>
+                </div>
+                <div class="preset-item" data-preset="风景模式，关注构图和光影">
+                    <span class="preset-icon">🏞️</span>
+                    <span class="preset-name">风景模式</span>
+                </div>
+                <div class="preset-item" data-preset="美食模式，关注色彩和特写">
+                    <span class="preset-icon">🍲</span>
+                    <span class="preset-name">美食模式</span>
+                </div>
+                <div class="preset-item" data-preset="夜景模式，关注曝光和噪点控制">
+                    <span class="preset-icon">🌃</span>
+                    <span class="preset-name">夜景模式</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
