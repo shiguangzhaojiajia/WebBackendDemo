@@ -27,22 +27,66 @@ SYSTEM_PROMPT = """你是一位耐心友好的摄影指导老师，专为摄影�
    - 最后括号内附1个简短专业术语（比如："(专业指导：镜头上抬15°)"）；
 4. 仅聚焦摄像角度调整，不涉及其他内容，确保最快输出结果。"""
 
-# 【极致压缩】图片压缩函数（核心提速）
-def compress_image(image_file, max_size=(600, 600), quality=60):
+# 【极致压缩】图片压缩函数（处理 Base64 输入）
+def compress_image_base64(base64_str, max_size=(600, 600), quality=60):
+    """
+    接收原始 base64 字符串，解码、压缩并重新编码为 base64
+    """
     try:
-        img = Image.open(image_file)
-        # 统一转为RGB（避免PNG透明通道导致处理慢）
+        # 去掉 base64 前缀（如果有）
+        if "," in base64_str:
+            base64_str = base64_str.split(",")[1]
+            
+        # 解码
+        image_data = base64.b64decode(base64_str)
+        img = Image.open(io.BytesIO(image_data))
+        
+        # 统一转为 RGB
         if img.mode in ('RGBA', 'P'):
             img = img.convert('RGB')
-        img.thumbnail(max_size)  # 压缩到600x600以内
+            
+        # 缩略图处理
+        img.thumbnail(max_size)
+        
+        # 压缩并保存到字节流
         img_byte_arr = io.BytesIO()
         img.save(img_byte_arr, format='JPEG', quality=quality, optimize=True)
-        img_byte_arr = img_byte_arr.getvalue()
-        return base64.b64encode(img_byte_arr).decode('utf-8')
+        
+        # 重新编码为 base64
+        return base64.b64encode(img_byte_arr.getvalue()).decode('utf-8')
     except Exception as e:
-        # 压缩失败则用原图片（降级处理）
-        image_file.seek(0)
-        return base64.b64encode(image_file.read()).decode('utf-8')
+        print(f"Compression error: {e}")
+        # 压缩失败则原样返回（去掉前缀后的部分）
+        return base64_str
+
+def get_ai_response(image_base64, preset_text):
+    """获取完整的 AI 响应内容（非流式，用于标准 JSON 接口）"""
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"}
+                },
+                {"type": "text", "text": f"按照这个要求给建议：{preset_text}"}
+            ]
+        }
+    ]
+    
+    try:
+        response = client.chat.completions.create(
+            model=BOT_ID,
+            messages=messages,
+            stream=False, # 关闭流式
+            temperature=0.0,
+            max_tokens=150,
+            timeout=15.0
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        return f"分析失败：{str(e)}"
 
 def generate_stream_response(image_base64, preset_text):
     messages = [

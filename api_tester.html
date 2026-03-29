@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 摄影助手 - API 联调测试工具</title>
+    <style>
+        :root {
+            --primary: #ffd700;
+            --bg: #1a1a1a;
+            --card: #2d2d2d;
+            --text: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 30px; }
+        
+        .section { margin-bottom: 25px; }
+        .label { display: block; margin-bottom: 10px; font-weight: bold; color: #aaa; }
+        
+        /* 预设图片选择 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .image-item {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            background: #444;
+        }
+        .image-item img { width: 100%; height: 100%; object-fit: cover; }
+        .image-item.active { border-color: var(--primary); transform: scale(1.05); }
+
+        /* 输入框样式 */
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+        /* 按钮 */
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            border: none;
+            border-radius: 10px;
+            color: black;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background: #555; cursor: not-allowed; }
+
+        /* 结果展示 */
+        #resultBox {
+            margin-top: 20px;
+            padding: 20px;
+            background: #111;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+            display: none;
+        }
+        .loading { color: var(--primary); text-align: center; display: none; margin: 10px 0; }
+        
+        .footer { margin-top: 20px; font-size: 12px; color: #666; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>API 联调测试前端</h1>
+
+    <!-- 1. 预设图片选择 -->
+    <div class="section">
+        <span class="label">第一步：选择测试图片（点击选择）</span>
+        <div class="image-grid" id="imageGrid">
+            <!-- 预设一些高质量摄影图作为测试源 -->
+            <div class="image-item" data-url="https://images.unsplash.com/photo-1508921912186-1d1395ef8111?w=400">
+                <img src="https://images.unsplash.com/photo-1508921912186-1d1395ef8111?w=200" alt="人像">
+            </div>
+            <div class="image-item" data-url="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400">
+                <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=200" alt="风景">
+            </div>
+            <div class="image-item" data-url="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400">
+                <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=200" alt="室内">
+            </div>
+            <div class="image-item" id="customUpload">
+                <div style="height:100%; display:flex; align-items:center; justify-content:center; font-size:12px; text-align:center;">上传自定义图片</div>
+                <input type="file" id="fileInput" accept="image/*" style="display:none">
+            </div>
+        </div>
+        <div id="statusText" style="font-size:12px; color:#888;">已选：无</div>
+    </div>
+
+    <!-- 2. 预设文字 -->
+    <div class="section">
+        <span class="label">第二步：输入预设指令</span>
+        <select id="presetSelect">
+            <option value="人像摄影建议，注意构图和光影">人像摄影建议</option>
+            <option value="风景摄影指导，突出层次感">风景摄影指导</option>
+            <option value="静物拍摄，给一些高级感的构图建议">静物/室内建议</option>
+            <option value="CUSTOM">自定义输入...</option>
+        </select>
+        <textarea id="customPreset" placeholder="输入自定义指令..." style="display:none; height:80px;"></textarea>
+    </div>
+
+    <!-- 3. 发送请求 -->
+    <button id="sendBtn" disabled>发送 JSON 请求给后端</button>
+    
+    <div class="loading" id="loader">AI 正在分析中，请稍候...</div>
+
+    <!-- 4. 结果 -->
+    <div id="resultBox">
+        <div style="font-weight:bold; color:var(--primary); margin-bottom:10px;">AI 建议回复：</div>
+        <div id="resultContent" style="line-height:1.6;"></div>
+    </div>
+</div>
+
+<div class="footer">
+    后端接口：http://localhost:5000/api/chat <br>
+    数据格式：JSON { image: "base64", preset: "text" }
+</div>
+
+<script>
+    let selectedBase64 = null;
+    const API_URL = 'http://localhost:5000/api/chat';
+
+    // 图片选择逻辑
+    document.querySelectorAll('.image-item[data-url]').forEach(item => {
+        item.addEventListener('click', async () => {
+            document.querySelectorAll('.image-item').forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            document.getElementById('statusText').innerText = '正在转换 Base64...';
+            
+            try {
+                const response = await fetch(item.dataset.url);
+                const blob = await response.blob();
+                selectedBase64 = await blobToBase64(blob);
+                document.getElementById('statusText').innerText = '已选择：' + item.querySelector('img').alt + ' (Base64已生成)';
+                checkReady();
+            } catch (e) {
+                alert('图片加载失败，请检查网络');
+            }
+        });
+    });
+
+    // 自定义上传逻辑
+    document.getElementById('customUpload').addEventListener('click', () => {
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            document.querySelectorAll('.image-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('customUpload').classList.add('active');
+            document.getElementById('statusText').innerText = '正在处理文件...';
+            
+            selectedBase64 = await blobToBase64(file);
+            document.getElementById('statusText').innerText = '已选择：自定义文件 (' + (file.size/1024).toFixed(1) + 'KB)';
+            checkReady();
+        }
+    });
+
+    // 预设选择逻辑
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+        const textarea = document.getElementById('customPreset');
+        textarea.style.display = e.target.value === 'CUSTOM' ? 'block' : 'none';
+        checkReady();
+    });
+
+    function checkReady() {
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.disabled = !selectedBase64;
+    }
+
+    // 发送请求
+    document.getElementById('sendBtn').addEventListener('click', async () => {
+        const preset = document.getElementById('presetSelect').value === 'CUSTOM' 
+            ? document.getElementById('customPreset').value 
+            : document.getElementById('presetSelect').value;
+
+        if (!preset) {
+            alert('请输入指令');
+            return;
+        }
+
+        // 显示加载
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('resultBox').style.display = 'none';
+
+        const requestBody = {
+            image: selectedBase64,
+            preset: preset
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody)
+            });
+
+            const data = await response.json();
+            
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('sendBtn').disabled = false;
+            
+            if (data.code === 200) {
+                document.getElementById('resultBox').style.display = 'block';
+                document.getElementById('resultContent').innerText = data.data.advice;
+            } else {
+                alert('后端报错：' + data.message);
+            }
+        } catch (error) {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('sendBtn').disabled = false;
+            alert('网络请求失败，请确保后端服务已在 http://localhost:5000 运行');
+        }
+    });
+
+    // 工具函数：Blob 转 Base64
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+</script>
+
+</body>
+</html>

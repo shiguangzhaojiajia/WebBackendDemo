@@ -8,8 +8,9 @@ def create_app():
     load_dotenv()
     
     app = Flask(__name__)
-    CORS(app)
-    app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10M图片限制
+    # 允许所有来源、所有方法、所有头
+    CORS(app, resources={r"/*": {"origins": "*"}})
+    app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 放宽限制到50M便于测试
     
     # 注册蓝图
     from app.routes import bp as main_bp
